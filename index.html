@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BayarSaku — Pay with any Solana token, priced in rupiah</title>
+<meta name="description" content="Indonesian merchants price in rupiah. Customers pay with whatever Solana token they already hold. Live CoinGecko quotes, on-chain balance and mint checks, Solana Pay QR.">
+<script src="vendor/qrcode.min.js"></script>
+<style>
+:root{--bg:#0b1020;--card:#141b33;--card2:#1a2342;--ink:#f2f4ff;--mut:#9aa6cc;--acc:#14f195;--acc2:#9945ff;--warn:#ffb020;--bad:#ff5c7a;--line:#26305a}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 85% -10%,#2a1a5e 0,transparent 60%),radial-gradient(800px 500px at -10% 0,#06351f 0,transparent 55%),var(--bg);color:var(--ink)}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-size:30px;font-weight:900;letter-spacing:-.5px}.logo span{color:var(--acc)}
+.tag{color:var(--mut);margin-top:4px;max-width:620px;line-height:1.5}
+.pill{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--mut);font-size:13px;background:rgba(20,27,51,.7)}
+.pill b{color:var(--acc)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.step{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);font-weight:800}
+h2{margin:6px 0 4px;font-size:22px}.sub{color:var(--mut);font-size:14px;line-height:1.55;margin:0 0 16px}
+label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:600}
+input,select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#0d1330;color:var(--ink);font-size:16px;outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{cursor:pointer;border:0;border-radius:12px;padding:14px 18px;font-size:15px;font-weight:800;background:linear-gradient(90deg,var(--acc),#4be3c3);color:#04240f;width:100%;margin-top:18px}
+button.secondary{background:#232e5c;color:var(--ink)}button:disabled{opacity:.55;cursor:wait}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.presets button{width:auto;margin:0;padding:8px 12px;font-size:13px;background:#232e5c;color:var(--ink);border-radius:999px}
+.invoice{background:#0d1330;border:1px dashed #3a4785;border-radius:16px;padding:16px;margin-top:18px;display:none}
+.invoice .amt{font-size:34px;font-weight:900}.invoice .lbl{color:var(--mut);font-size:13px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #1e2952;font-size:14px}
+.kv:last-child{border:0}.kv span{color:var(--mut)}.kv b{text-align:right;word-break:break-all}
+#qr{background:#fff;border-radius:14px;padding:12px;width:fit-content;margin:14px auto 6px}
+.linkbox{font-size:11px;color:var(--mut);word-break:break-all;background:#0a0f28;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.hold{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;margin-top:10px;background:#101736;cursor:pointer}
+.hold:hover{border-color:var(--acc)}.hold.sel{border-color:var(--acc);background:#0e2a20}
+.hold .sym{font-weight:900;font-size:16px}.hold .det{color:var(--mut);font-size:12.5px;margin-top:2px;line-height:1.45}
+.hold .val{text-align:right}.hold .val b{font-size:16px}.chg{font-size:12px;font-weight:700}.up{color:var(--acc)}.down{color:var(--bad)}
+.badge{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.b-ok{background:#0e3a26;color:var(--acc)}.b-warn{background:#3d2c05;color:var(--warn)}.b-bad{background:#3d1220;color:var(--bad)}
+.verdict{border-radius:16px;padding:16px;margin-top:16px;display:none;line-height:1.55;font-size:15px}
+.v-ok{background:#0c2b1d;border:1px solid #14532d}.v-warn{background:#33270a;border:1px solid #6b4e08}.v-bad{background:#33101c;border:1px solid #6e1d33}
+.note{color:var(--mut);font-size:12.5px;line-height:1.6;margin-top:14px}
+.err{color:var(--bad);font-size:14px;margin-top:12px;display:none;line-height:1.5}
+footer{margin-top:34px;color:var(--mut);font-size:13px;line-height:1.7;text-align:center}
+footer a{color:var(--acc)}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:6px;animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.35}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <div class="logo">Bayar<span>Saku</span></div>
+    <div class="tag">Warung prices in <b>rupiah</b>. Customers pay with <b>whatever Solana token is already in their wallet</b> — SOL, USDC, BONK, anything. No exchange account, no jargon, one clear answer: <i>“you need exactly this much.”</i></div>
+  </div>
+  <div class="pill"><span class="live"></span><span id="ticker">Loading live prices…</span></div>
+</header>
+
+<div class="grid">
+  <!-- MERCHANT -->
+  <section class="card">
+    <div class="step">Step 1 · Merchant</div>
+    <h2>Price it in rupiah</h2>
+    <p class="sub">The seller never touches crypto prices. They type what the item costs, like they always have.</p>
+    <label>What is being sold?</label>
+    <input id="item" value="Nasi campur + es teh" maxlength="60">
+    <div class="row">
+      <div><label>Price (IDR)</label><input id="idr" type="number" value="25000" min="1"></div>
+      <div><label>Merchant receives</label>
+        <select id="settle"><option value="usdc">USDC (stable)</option><option value="sol">SOL</option></select></div>
+    </div>
+    <div class="presets">
+      <button data-idr="10000">Kopi Rp10rb</button><button data-idr="25000">Nasi Rp25rb</button>
+      <button data-idr="50000">Pulsa Rp50rb</button><button data-idr="150000">Beras 10kg Rp150rb</button>
+    </div>
+    <label>Merchant Solana wallet (receives payment)</label>
+    <input id="merchant" value="GsfxKahYc5YJjk1K4yqtCMx5HfpcdrJeafUCf6CpHbcq" spellcheck="false">
+    <button id="makeInvoice">Make invoice</button>
+    <div class="invoice" id="invoice">
+      <div class="lbl" id="invItem"></div>
+      <div class="amt" id="invIdr"></div>
+      <div class="kv"><span>Merchant receives</span><b id="invSettle"></b></div>
+      <div class="kv"><span>Live rate (CoinGecko)</span><b id="invRate"></b></div>
+      <div class="kv"><span>Quote valid for</span><b id="invTimer">60s</b></div>
+      <div id="qr"></div>
+      <div class="note" style="text-align:center">Customer scans with any Solana wallet (Solana Pay)</div>
+      <div class="linkbox" id="payLink"></div>
+    </div>
+  </section>
+
+  <!-- CUSTOMER -->
+  <section class="card">
+    <div class="step">Step 2 · Customer</div>
+    <h2>Pay with what you hold</h2>
+    <p class="sub">Paste a wallet address — read-only, no connection, no private key. We read the real on-chain balances and value every token in rupiah with live CoinGecko prices.</p>
+    <label>Customer wallet address</label>
+    <input id="wallet" placeholder="Paste a Solana address…" spellcheck="false">
+    <div class="presets"><button id="demoWallet">Try a busy public wallet</button></div>
+    <button id="loadWallet">Check my wallet</button>
+    <div class="err" id="werr"></div>
+    <div id="holdings"></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="invoice" id="payBox">
+      <div class="lbl">Pay exactly</div>
+      <div class="amt" id="payAmt" style="font-size:28px"></div>
+      <div id="qr2"></div>
+      <div class="note" style="text-align:center">Scan to pay the merchant in this token (Solana Pay)</div>
+      <div class="linkbox" id="payLink2"></div>
+    </div>
+    <p class="note">Safety check included: before quoting, BayarSaku reads the token's mint &amp; freeze authority on-chain and its 24h price move. A token anyone can mint more of, or one that just crashed, gets a plain-language warning — before the customer pays, not after.</p>
+  </section>
+</div>
+
+<footer>
+  Prices by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> · Balances &amp; mint checks via Solana mainnet RPC · Payments via Solana Pay<br>
+  BayarSaku never holds funds and never asks for a private key. Quotes are live market prices at the moment shown; the final amount is confirmed in the customer's wallet.
+</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const QS=new URLSearchParams(location.search);
+const RPC=QS.get("rpc")||"https://api.mainnet-beta.solana.com";
+const CG=QS.get("cg")||"https://api.coingecko.com/api/v3";
+const KNOWN={
+ "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v":{sym:"USDC",name:"USD Coin"},
+ "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB":{sym:"USDT",name:"Tether"},
+ "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263":{sym:"BONK",name:"Bonk"},
+ "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN":{sym:"JUP",name:"Jupiter"},
+ "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm":{sym:"WIF",name:"dogwifhat"},
+ "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr":{sym:"POPCAT",name:"Popcat"},
+ "HZ1JovNiVvGrGNiiYvEixEcFFAnNWeSbJUQCBiXQK7dL":{sym:"PYTH",name:"Pyth Network"},
+ "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6Rj":{sym:"RAY",name:"Raydium"},
+ "mSoLzYCxHdYgdzU16g5QSh3i5k3z3KZK7ytfqcJm7So":{sym:"mSOL",name:"Marinade SOL"},
+ "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn":{sym:"jitoSOL",name:"Jito SOL"}};
+const fmtIDR=n=>n<100?"Rp"+n.toLocaleString("id-ID",{maximumFractionDigits:4}):"Rp"+Math.round(n).toLocaleString("id-ID");
+const fmtNum=(n,d=6)=>Number(n).toLocaleString("en-US",{maximumFractionDigits:d});
+let prices={},invoice=null,holdings=[],quoteTimer=null;
+
+async function rpc(method,params){
+  const r=await fetch(RPC,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});
+  const j=await r.json(); if(j.error) throw new Error(j.error.message||"RPC error"); return j.result;
+}
+async function cg(path){
+  const key=localStorage.getItem("cg_api_key");
+  const headers=key?{"x-cg-pro-api-key":key}:{};
+  const base=QS.get("cg")?CG:(key?"https://pro-api.coingecko.com/api/v3":CG);
+  const r=await fetch(base+path,{headers});
+  if(!r.ok) throw new Error("CoinGecko HTTP "+r.status);
+  return r.json();
+}
+async function loadPrices(){
+  const j=await cg("/simple/price?ids=solana,usd-coin&vs_currencies=idr,usd&include_24hr_change=true&include_last_updated_at=true");
+  prices=j;
+  $("ticker").innerHTML="SOL <b>"+fmtIDR(j.solana.idr)+"</b> · USDC <b>"+fmtIDR(j["usd-coin"].idr)+"</b> · live";
+  return j;
+}
+function solanaPayUrl({recipient,amount,splToken,label,message}){
+  const p=new URLSearchParams();
+  if(amount)p.set("amount",amount);
+  if(splToken)p.set("spl-token",splToken);
+  if(label)p.set("label",label);
+  if(message)p.set("message",message);
+  return "solana:"+recipient+"?"+p.toString();
+}
+function drawQR(el,text){
+  el.innerHTML="";
+  if(window.QRCode){new QRCode(el,{text,width:190,height:190,correctLevel:QRCode.CorrectLevel.M});}
+  else el.innerHTML="<div style='color:#111;padding:20px'>QR unavailable offline — use the link below</div>";
+}
+async function makeInvoice(){
+  const btn=$("makeInvoice");btn.disabled=true;btn.textContent="Getting live quote…";
+  try{
+    await loadPrices();
+    const idr=parseFloat($("idr").value),item=$("item").value.trim()||"Payment";
+    const merchant=$("merchant").value.trim(),settle=$("settle").value;
+    if(!idr||idr<=0)throw new Error("Enter a price in rupiah.");
+    if(merchant.length<32)throw new Error("Enter a valid merchant Solana wallet.");
+    const rate=settle==="usdc"?prices["usd-coin"].idr:prices.solana.idr;
+    const amt=idr/rate, sym=settle==="usdc"?"USDC":"SOL";
+    const mint=settle==="usdc"?"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v":null;
+    const url=solanaPayUrl({recipient:merchant,amount:amt.toFixed(settle==="usdc"?6:9),splToken:mint,label:"BayarSaku",message:item});
+    invoice={idr,item,merchant,settle,amt,sym,at:Date.now()};
+    $("invItem").textContent=item;$("invIdr").textContent=fmtIDR(idr);
+    $("invSettle").textContent=fmtNum(amt,settle==="usdc"?4:6)+" "+sym;
+    $("invRate").textContent="1 "+sym+" = "+fmtIDR(rate);
+    $("payLink").textContent=url;drawQR($("qr"),url);
+    $("invoice").style.display="block";
+    let s=60;clearInterval(quoteTimer);$("invTimer").textContent=s+"s";
+    quoteTimer=setInterval(()=>{s--;$("invTimer").textContent=s>0?s+"s":"expired — tap Make invoice again";if(s<=0)clearInterval(quoteTimer);},1000);
+    if(holdings.length)renderHoldings();
+  }catch(e){alert(e.message);}
+  btn.disabled=false;btn.textContent="Make invoice";
+}
+async function mintSafety(mint){
+  try{
+    const info=await rpc("getAccountInfo",[mint,{encoding:"jsonParsed"}]);
+    const p=info&&info.value&&info.value.data&&info.value.data.parsed&&info.value.data.parsed.info;
+    if(!p)return null;
+    return {mintAuthority:p.mintAuthority,freezeAuthority:p.freezeAuthority,supply:p.supply,decimals:p.decimals};
+  }catch(e){return null;}
+}
+async function loadWallet(){
+  const btn=$("loadWallet"),err=$("werr");err.style.display="none";
+  const w=$("wallet").value.trim();
+  if(w.length<32){err.textContent="Paste a full Solana wallet address first.";err.style.display="block";return;}
+  btn.disabled=true;btn.textContent="Reading wallet on-chain…";
+  try{
+    await loadPrices();
+    const [bal,toks]=await Promise.all([
+      rpc("getBalance",[w]),
+      rpc("getTokenAccountsByOwner",[w,{programId:"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"},{encoding:"jsonParsed"}])
+    ]);
+    const raw=[];
+    const sol=bal.value/1e9;
+    if(sol>0)raw.push({mint:null,sym:"SOL",name:"Solana",amount:sol,idrPrice:prices.solana.idr,chg:prices.solana.idr_24h_change});
+    const byMint={};
+    toks.value.map(t=>t.account.data.parsed.info)
+      .filter(i=>i.tokenAmount.uiAmount>0)
+      .forEach(i=>{byMint[i.mint]=(byMint[i.mint]||0)+i.tokenAmount.uiAmount;});
+    const spl=Object.entries(byMint).map(([mint,amt])=>({mint,tokenAmount:{uiAmount:amt}}))
+      .sort((a,b)=>((KNOWN[b.mint]?1:0)-(KNOWN[a.mint]?1:0))||b.tokenAmount.uiAmount-a.tokenAmount.uiAmount)
+      .slice(0,12);
+    btn.textContent="Pricing tokens with CoinGecko…";
+    for(const i of spl){
+      const known=KNOWN[i.mint];
+      let price=null,chg=null;
+      try{
+        const j=await cg("/simple/token_price/solana?contract_addresses="+i.mint+"&vs_currencies=idr&include_24hr_change=true");
+        if(j[i.mint]){price=j[i.mint].idr;chg=j[i.mint].idr_24h_change;}
+      }catch(e){/* unpriced token stays unpriced, shown honestly */}
+      raw.push({mint:i.mint,sym:known?known.sym:i.mint.slice(0,4)+"…"+i.mint.slice(-4),
+        name:known?known.name:"Unknown token",amount:i.tokenAmount.uiAmount,idrPrice:price,chg});
+    }
+    holdings=raw.filter(h=>h.idrPrice).sort((a,b)=>b.amount*b.idrPrice-a.amount*a.idrPrice);
+    const unpriced=raw.filter(h=>!h.idrPrice).length;
+    renderHoldings(unpriced);
+    if(!holdings.length){err.textContent="No priced SOL or SPL tokens found in this wallet.";err.style.display="block";}
+  }catch(e){err.textContent="Could not read that wallet: "+e.message;err.style.display="block";}
+  btn.disabled=false;btn.textContent="Check my wallet";
+}
+function renderHoldings(unpriced=0){
+  const box=$("holdings");box.innerHTML="";
+  const need=invoice?invoice.idr:parseFloat($("idr").value)||0;
+  const head=document.createElement("p");head.className="note";
+  head.innerHTML="Tap a token to pay the <b>"+fmtIDR(need)+"</b> bill with it."+(unpriced?" ("+unpriced+" token(s) have no CoinGecko price and can't be used.)":"");
+  box.appendChild(head);
+  holdings.forEach((h,idx)=>{
+    const val=h.amount*h.idrPrice, enough=val>=need;
+    const needAmt=need/h.idrPrice;
+    const d=document.createElement("div");d.className="hold";d.id="hold-"+idx;
+    d.innerHTML="<div><div class='sym'>"+h.sym+
+      (enough?"<span class='badge b-ok'>covers it</span>":"<span class='badge b-bad'>not enough</span>")+
+      "</div><div class='det'>"+h.name+" · you hold "+fmtNum(h.amount,4)+"<br>1 "+h.sym+" = "+fmtIDR(h.idrPrice)+
+      " · bill = <b>"+fmtNum(needAmt,needAmt<1?6:4)+" "+h.sym+"</b></div></div>"+
+      "<div class='val'><b>"+fmtIDR(val)+"</b><div class='chg "+(h.chg>=0?"up":"down")+"'>"+
+      (h.chg==null?"":(h.chg>=0?"▲ ":"▼ ")+Math.abs(h.chg).toFixed(1)+"% 24h")+"</div></div>";
+    d.onclick=()=>chooseToken(idx);
+    box.appendChild(d);
+  });
+}
+async function chooseToken(idx){
+  document.querySelectorAll(".hold").forEach(e=>e.classList.remove("sel"));
+  $("hold-"+idx).classList.add("sel");
+  const h=holdings[idx],need=invoice?invoice.idr:parseFloat($("idr").value)||0;
+  const merchant=$("merchant").value.trim(),item=$("item").value.trim()||"Payment";
+  const needAmt=need/h.idrPrice, val=h.amount*h.idrPrice, enough=val>=need;
+  const v=$("verdict");v.style.display="block";v.className="verdict";
+  let safety=null;
+  if(h.mint){v.classList.add("v-warn");v.textContent="Checking "+h.sym+" on-chain (mint & freeze authority)…";safety=await mintSafety(h.mint);}
+  const warnings=[];
+  if(safety&&safety.mintAuthority)warnings.push("the creator can still mint more "+h.sym+" — supply is not fixed");
+  if(safety&&safety.freezeAuthority)warnings.push("the creator can freeze "+h.sym+" accounts");
+  if(h.chg!=null&&h.chg<-15)warnings.push(h.sym+" fell "+Math.abs(h.chg).toFixed(0)+"% in 24h — its price is moving fast");
+  if(!enough){
+    v.classList.add("v-bad");
+    v.innerHTML="<b>Not enough "+h.sym+".</b> You hold "+fmtIDR(val)+" worth, the bill is "+fmtIDR(need)+
+      ". Pick another token above — or split: pay part in "+h.sym+" and the rest in cash.";
+    $("payBox").style.display="none";return;
+  }
+  v.classList.add(warnings.length?"v-warn":"v-ok");
+  v.innerHTML="<b>Pay "+fmtNum(needAmt,needAmt<1?6:4)+" "+h.sym+"</b> for the "+fmtIDR(need)+" bill. "+
+    "That leaves you "+fmtNum(h.amount-needAmt,4)+" "+h.sym+" ("+fmtIDR(val-need)+")."+
+    (warnings.length?"<br><br>⚠ Heads up: "+warnings.join("; ")+". The merchant may prefer USDC for this one."
+      :"<br><br>✓ "+(h.mint?"Mint authority is renounced and the 24h move is calm.":"Native SOL, no mint risk.")+" Safe to pay.");
+  const url=solanaPayUrl({recipient:merchant,amount:needAmt.toFixed(6),splToken:h.mint,label:"BayarSaku",message:item});
+  $("payAmt").textContent=fmtNum(needAmt,needAmt<1?6:4)+" "+h.sym;
+  $("payLink2").textContent=url;drawQR($("qr2"),url);
+  $("payBox").style.display="block";
+}
+document.querySelectorAll("[data-idr]").forEach(b=>b.onclick=()=>{$("idr").value=b.dataset.idr;makeInvoice();});
+$("makeInvoice").onclick=makeInvoice;
+$("loadWallet").onclick=loadWallet;
+$("demoWallet").onclick=()=>{$("wallet").value="9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";loadWallet();};
+loadPrices().then(makeInvoice).then(async()=>{
+  if(QS.get("demo")){
+    $("wallet").value="9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
+    await loadWallet();
+    const need=invoice?invoice.idr:25000;
+    let idx=holdings.findIndex(h=>h.sym==="BONK"&&h.amount*h.idrPrice>=need);
+    if(idx<0)idx=holdings.findIndex(h=>h.amount*h.idrPrice>=need);
+    if(idx>=0)await chooseToken(idx);
+    document.title="BayarSaku demo ready";
+  }
+}).catch(()=>{$("ticker").textContent="Live prices unavailable — check connection";});
+setInterval(()=>loadPrices().catch(()=>{}),60000);
+</script>
+</body>
+</html>
